@@ -434,8 +434,19 @@ function connectEvents() {
 }
 
 // --- View Switching ---
+function closeMobileSidebar() {
+  $('folder-sidebar')?.classList.remove('open');
+  $('mobile-sidebar-backdrop')?.classList.add('hidden');
+}
+
+function closeMobileReading() {
+  document.body.classList.remove('mobile-reading');
+}
+
 function switchView(viewName) {
   state.view = viewName;
+  closeMobileSidebar();
+  if (viewName !== 'mail') closeMobileReading();
   document.querySelectorAll('.rail-btn').forEach((b) => {
     b.classList.toggle('active', b.dataset.view === viewName);
   });
@@ -488,6 +499,7 @@ function renderLabelsSidebar() {
       state.activeLabelId = Number(btn.dataset.labelId);
       state.folder = 'all';
       state.category = '';
+      closeMobileReading();
       switchView('mail');
       updateFolderUI();
     });
@@ -704,6 +716,7 @@ async function openEmail(id, markRead = true) {
   state.counts = data.counts;
   state.showPlainText = false;
   state.showRawHeaders = false;
+  document.body.classList.add('mobile-reading');
   renderCounts();
   const item = state.emails.find((e) => e.id === id);
   if (item && markRead) item.is_read = true;
@@ -744,6 +757,18 @@ function renderReadingPane() {
     : '';
 
   $('reading-content').innerHTML = `
+    <div class="mobile-reading-bar">
+      <button id="btn-mobile-back-list" class="btn btn-secondary btn-sm" type="button">
+        ${ms('arrow_back', 'sm')} Voltar
+      </button>
+      <div class="mobile-reading-actions">
+        <button id="btn-mobile-reply" class="icon-btn" type="button" title="Responder">${ms('reply')}</button>
+        <button id="btn-mobile-star" class="icon-btn" type="button" title="Estrela">${ms(em.is_starred ? 'star' : 'star_outline')}</button>
+        <button id="btn-mobile-archive" class="icon-btn" type="button" title="Arquivar">${ms('inventory_2')}</button>
+        <button id="btn-mobile-delete" class="icon-btn" type="button" title="Eliminar">${ms('delete')}</button>
+      </div>
+    </div>
+
     <div class="reading-subject-row">
       <div>
         <h1>${escapeHtml(em.subject)}</h1>
@@ -815,6 +840,56 @@ function renderReadingPane() {
   `;
 
   if ($('read-iframe')) $('read-iframe').srcdoc = safeDoc;
+  if ($('btn-mobile-back-list')) {
+    $('btn-mobile-back-list').addEventListener('click', () => {
+      closeMobileReading();
+    });
+  }
+  if ($('btn-mobile-reply')) {
+    $('btn-mobile-reply').addEventListener('click', () => {
+      openCompose({
+        to: em.from_address,
+        subject: em.subject.startsWith('Re:') ? em.subject : `Re: ${em.subject}`,
+        inReplyTo: em.message_id,
+      });
+    });
+  }
+  if ($('btn-mobile-star')) {
+    $('btn-mobile-star').addEventListener('click', async () => {
+      const res = await api(`/api/emails/${em.id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ isStarred: !em.is_starred }),
+      });
+      state.selectedEmail = res.email;
+      state.counts = res.counts;
+      renderCounts();
+      loadEmails();
+      renderReadingPane();
+    });
+  }
+  if ($('btn-mobile-archive')) {
+    $('btn-mobile-archive').addEventListener('click', async () => {
+      await api(`/api/emails/${em.id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ folder: 'archive' }),
+      });
+      state.selectedEmail = null;
+      closeMobileReading();
+      renderReadingPane();
+      loadEmails();
+      showToast('Arquivado!');
+    });
+  }
+  if ($('btn-mobile-delete')) {
+    $('btn-mobile-delete').addEventListener('click', async () => {
+      await api(`/api/emails/${em.id}`, { method: 'DELETE' });
+      state.selectedEmail = null;
+      closeMobileReading();
+      renderReadingPane();
+      loadEmails();
+      showToast('Movido para o Lixo');
+    });
+  }
   if ($('btn-copy-hero-otp')) {
     $('btn-copy-hero-otp').addEventListener('click', () => copyText(em.otp_code, `Código ${em.otp_code} copiado!`));
   }
@@ -1619,13 +1694,16 @@ $('btn-theme-toggle').addEventListener('click', () => {
   syncThemeIcon();
 });
 $('btn-menu-toggle').addEventListener('click', () => {
-  if (window.innerWidth <= 1020) {
-    $('folder-sidebar').classList.toggle('open');
+  if (window.innerWidth <= 1024) {
+    const willOpen = !$('folder-sidebar').classList.contains('open');
+    $('folder-sidebar').classList.toggle('open', willOpen);
+    $('mobile-sidebar-backdrop')?.classList.toggle('hidden', !willOpen);
   } else {
     const expanded = document.body.classList.toggle('rail-expanded');
     localStorage.setItem('novamail_rail_expanded', expanded ? '1' : '0');
   }
 });
+$('mobile-sidebar-backdrop')?.addEventListener('click', closeMobileSidebar);
 
 async function triggerSimulateClaude() {
   const res = await api('/api/emails/simulate-otp', { method: 'POST', body: JSON.stringify({}) });
@@ -1642,6 +1720,7 @@ document.querySelectorAll('.folder-item[data-folder]').forEach((btn) => {
     state.activeLabelId = null;
     state.selectedIds.clear();
     state.selectedEmail = null;
+    closeMobileReading();
     renderReadingPane();
     switchView('mail');
   });
@@ -1860,7 +1939,14 @@ document.querySelectorAll('[data-snooze-hours]').forEach((btn) => {
   });
 });
 
-$('btn-compose').addEventListener('click', () => openCompose());
+$('btn-compose').addEventListener('click', () => {
+  closeMobileSidebar();
+  openCompose();
+});
+$('mobile-fab-compose')?.addEventListener('click', () => {
+  closeMobileSidebar();
+  openCompose();
+});
 $('btn-toggle-cc').addEventListener('click', () => $('compose-cc-wrap').classList.toggle('hidden'));
 $('btn-compose-close').addEventListener('click', () => $('compose-window').classList.add('hidden'));
 $('btn-compose-expand').addEventListener('click', () => {
@@ -1877,6 +1963,7 @@ $('btn-compose-expand').addEventListener('click', () => {
   let offsetY = 0;
 
   header.addEventListener('pointerdown', (e) => {
+    if (window.innerWidth <= 768) return;
     if (e.target.closest('button') || e.button !== 0) return;
     const rect = win.getBoundingClientRect();
     dragging = true;
