@@ -1,0 +1,33 @@
+name = "novamail-studio"
+main = "src/worker.js"
+workers_dev = true
+compatibility_date = "2025-02-01"
+compatibility_flags = ["nodejs_compat"]
+
+routes = [
+  { pattern = "mail.naile.dpdns.org", custom_domain = true }
+]
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = ["/api/*"]
+
+[vars]
+DEFAULT_DOMAIN = "naile.dpdns.org"
+ADMIN_EMAIL = "admin@naile.dpdns.org"
+ADMIN_NAME = "Administrador"
+FIREBASE_PROJECT_ID = "account-services-3e9da"
+CF_PULL_URL = "https://novamail-worker.nai-account-services.workers.dev"
+ALLOW_PUBLIC_SIGNUP = "true"
+DEFAULT_CATCH_ALL = "true"
+OUTBOUND_MODE = "local"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "account-services-billing"
+database_id = "603bbadf-0b94-4c25-bd20-b92bf25e97e3"
+
+[[kv_namespaces]]
+binding = "MAIL_QUEUE"
+id = "d58918ea3f6442f7b1d79929c6b52767"

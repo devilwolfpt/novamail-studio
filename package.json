@@ -14,6 +14,7 @@
     "express": "^5.1.0",
     "mailparser": "^3.7.2",
     "nodemailer": "^6.10.0",
+    "postal-mime": "^4.2.1",
     "smtp-server": "^3.13.7"
   }
 }
