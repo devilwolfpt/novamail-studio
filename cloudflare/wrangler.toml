@@ -1,0 +1,13 @@
+name = "novamail-email-worker"
+main = "email-worker.js"
+compatibility_date = "2026-01-01"
+
+[[kv_namespaces]]
+binding = "MAIL_QUEUE"
+id = "d58918ea3f6442f7b1d79929c6b52767"
+
+[vars]
+# Opcional (só para Modo Push via Tunnel):
+# NOVAMAIL_WEBHOOK_URL = "https://mail.oteudominio.pt/api/inbound"
+
+# Em produção usa: npx wrangler secret put NOVAMAIL_WEBHOOK_SECRET

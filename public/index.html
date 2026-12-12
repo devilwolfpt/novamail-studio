@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NovaMail — Gmail × Outlook</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..24,350..600,0..1,0&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+  <script src="https://devilwolfpt.github.io/Account-Services/sso-client.js"></script>
+</head>
+<body>
+  <!-- AUTH SCREEN -->
+  <div id="auth-screen" class="auth-screen hidden">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <div class="brand-logo">
+          <span class="material-symbols-rounded filled">mail</span>
+        </div>
+        <div>
+          <h1>NovaMail</h1>
+          <p>Gmail × Outlook • Email privado e gratuito</p>
+        </div>
+      </div>
+
+      <div class="auth-tabs">
+        <button id="tab-login" class="auth-tab active" type="button">Entrar</button>
+        <button id="tab-register" class="auth-tab" type="button">Criar Conta</button>
+      </div>
+
+      <form id="login-form" class="auth-form">
+        <label>
+          <span>Endereço de Email</span>
+          <input id="login-email" type="email" placeholder="admin@mail.local" required />
+        </label>
+        <label>
+          <span>Palavra-passe</span>
+          <input id="login-password" type="password" placeholder="••••••••" required />
+        </label>
+        <button type="submit" class="btn btn-primary btn-full">
+          <span class="material-symbols-rounded sm">login</span>
+          Entrar na Caixa de Entrada
+        </button>
+        <p class="auth-hint">
+          Conta local admin: <code>admin@mail.local</code> / <code>admin1234</code>
+        </p>
+      </form>
+
+      <form id="register-form" class="auth-form hidden">
+        <label>
+          <span>Nome Completo</span>
+          <input id="reg-name" type="text" placeholder="João Silva" required />
+        </label>
+        <label>
+          <span>Novo Endereço de Email</span>
+          <div class="email-input-group">
+            <input id="reg-local" type="text" placeholder="joao" pattern="[a-zA-Z0-9._-]+" required />
+            <span class="at-sign">@</span>
+            <select id="reg-domain"></select>
+          </div>
+        </label>
+        <label>
+          <span>Palavra-passe (mín. 6 caracteres)</span>
+          <input id="reg-password" type="password" minlength="6" placeholder="••••••••" required />
+        </label>
+        <button type="submit" class="btn btn-primary btn-full">
+          <span class="material-symbols-rounded sm">person_add</span>
+          Criar Email Gratuito
+        </button>
+      </form>
+
+      <div id="sso-divider" class="sso-divider"><span>ou continua com</span></div>
+      <div id="account-services-btn" class="sso-btn-slot"></div>
+
+      <button id="btn-auth-back" class="btn btn-secondary btn-full hidden" type="button" style="margin-top:12px">
+        <span class="material-symbols-rounded sm">arrow_back</span>
+        Voltar à conta aberta
+      </button>
+
+      <div id="auth-error" class="alert alert-error hidden"></div>
+    </div>
+  </div>
+
+  <!-- MAIN APP SHELL -->
+  <div id="app-screen" class="app-shell hidden">
+    <!-- MINIMALIST GMAIL-STYLE TOP BAR -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <button id="btn-menu-toggle" class="top-icon-btn" title="Mostrar/ocultar pastas">
+          <span class="material-symbols-rounded">menu</span>
+        </button>
+        <div class="brand-title">
+          <div class="brand-logo small">
+            <span class="material-symbols-rounded filled">mail</span>
+          </div>
+          <span>NovaMail</span>
+        </div>
+      </div>
+
+      <div class="search-pill">
+        <span class="material-symbols-rounded search-icon">search</span>
+        <input id="search-input" type="search" placeholder="Pesquisar correio" />
+        <button id="btn-search-otp" class="search-tune-btn" type="button" title="Filtrar apenas códigos de verificação (OTP)">
+          <span class="material-symbols-rounded sm">tune</span>
+        </button>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="btn-top-sync" class="top-icon-btn" title="Sincronizar emails agora">
+          <span class="material-symbols-rounded">sync</span>
+        </button>
+        <button id="btn-simulate-otp" class="top-icon-btn" title="Simular email de verificação Claude (OTP)">
+          <span class="material-symbols-rounded">help</span>
+        </button>
+        <button id="btn-top-settings" class="top-icon-btn" title="Definições / Servidor">
+          <span class="material-symbols-rounded">settings</span>
+        </button>
+        <button id="btn-theme-toggle" class="top-icon-btn" title="Alternar tema Claro/Escuro">
+          <span id="theme-icon" class="material-symbols-rounded">dark_mode</span>
+        </button>
+        <div class="waffle-wrap">
+          <button id="btn-waffle" class="top-icon-btn" title="Aplicações NovaMail">
+            <span class="material-symbols-rounded">apps</span>
+          </button>
+          <div id="waffle-menu" class="waffle-menu hidden">
+            <button type="button" data-view="mail"><span class="material-symbols-rounded">mail</span>Correio</button>
+            <button type="button" data-view="contacts"><span class="material-symbols-rounded">group</span>Contactos</button>
+            <button type="button" data-view="aliases"><span class="material-symbols-rounded">alternate_email</span>Aliases</button>
+            <button type="button" data-view="rules"><span class="material-symbols-rounded">tune</span>Regras</button>
+            <button type="button" data-view="profile"><span class="material-symbols-rounded">account_circle</span>Conta</button>
+            <button id="waffle-audit-btn" class="hidden" type="button" data-view="audit"><span class="material-symbols-rounded">shield</span>Auditoria</button>
+            <button id="waffle-admin-btn" class="hidden" type="button" data-view="admin"><span class="material-symbols-rounded">dns</span>Servidor</button>
+          </div>
+        </div>
+        <div class="account-popover-wrap">
+          <button id="btn-open-profile" class="user-avatar-btn" title="Conta NovaMail">
+            <span id="user-avatar-letter">A</span>
+          </button>
+          <div id="account-popover" class="account-popover hidden"></div>
+        </div>
+      </div>
+    </header>
+
+    <!-- BODY WITH APP RAIL + MAIN AREA -->
+    <div class="shell-body">
+      <!-- SLIM OUTLOOK APP RAIL -->
+      <aside class="app-rail">
+        <button class="rail-btn active" data-view="mail" title="Correio">
+          <span class="material-symbols-rounded">mail</span>
+          <span class="rail-lbl">Correio</span>
+        </button>
+        <button class="rail-btn" data-view="contacts" title="Contactos">
+          <span class="material-symbols-rounded">group</span>
+          <span class="rail-lbl">Contactos</span>
+        </button>
+        <button class="rail-btn" data-view="aliases" title="Aliases & +Tags">
+          <span class="material-symbols-rounded">alternate_email</span>
+          <span class="rail-lbl">Aliases</span>
+        </button>
+        <button class="rail-btn" data-view="rules" title="Regras">
+          <span class="material-symbols-rounded">folder_managed</span>
+          <span class="rail-lbl">Regras</span>
+        </button>
+        <button id="rail-audit-btn" class="rail-btn hidden" data-view="audit" title="Auditoria Global (Admin)">
+          <span class="material-symbols-rounded">shield</span>
+          <span class="rail-lbl">Auditoria</span>
+        </button>
+        <button id="rail-admin-btn" class="rail-btn hidden" data-view="admin" title="Cloudflare & Servidor">
+          <span class="material-symbols-rounded">dns</span>
+          <span class="rail-lbl">Servidor</span>
+        </button>
+      </aside>
+
+      <!-- MAIL VIEW -->
+      <div id="view-mail" class="mail-view">
+        <!-- AUTHENTIC OUTLOOK RIBBON HEADER & CARD -->
+        <div class="ribbon-shell">
+          <div class="ribbon-tabs-bar">
+            <div class="ribbon-tabs">
+              <button type="button" class="rib-tab active" data-ribtab="base">Base</button>
+              <button type="button" class="rib-tab" data-ribtab="ver">Ver</button>
+              <button type="button" class="rib-tab" data-ribtab="ferramentas">Ferramentas</button>
+            </div>
+            <div class="ribbon-tabs-right">
+              <span id="bulk-indicator" class="bulk-indicator hidden">
+                <span id="bulk-count-text">0 selecionados</span>
+                <button id="btn-clear-selection" class="mini-link" type="button">Limpar</button>
+              </span>
+              <button id="btn-collapse-ribbon" class="icon-mini-btn" title="Recolher/expandir barra">
+                <span class="material-symbols-rounded sm">expand_less</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- RIBBON TAB: BASE -->
+          <div id="ribbon-base" class="outlook-ribbon">
+            <div class="rib-section">
+              <div class="rib-items">
+                <button id="rib-new" class="rib-tall" type="button" title="Nova mensagem">
+                  <span class="material-symbols-rounded c-blue">edit_square</span>
+                  <span>Novo</span>
+                </button>
+              </div>
+              <div class="rib-caption">Novo</div>
+            </div>
+
+            <div class="rib-divider"></div>
+
+            <div class="rib-section">
+              <div class="rib-items">
+                <button id="rib-delete" class="rib-tall" type="button" title="Eliminar">
+                  <span class="material-symbols-rounded c-red">delete</span>
+                  <span>Eliminar</span>
+                </button>
+                <button id="rib-archive" class="rib-tall" type="button" title="Arquivar">
+                  <span class="material-symbols-rounded c-green">inventory_2</span>
+                  <span>Arquivar</span>
+                </button>
+              </div>
+              <div class="rib-caption">Eliminar</div>
+            </div>
+
+            <div class="rib-divider"></div>
+
+            <div class="rib-section">
+              <div class="rib-stack">
+                <button id="rib-spam" class="rib-row" type="button">
+                  <span class="material-symbols-rounded sm c-amber">block</span>
+                  <span>Comunicar como lixo</span>
+                </button>
+                <button id="rib-unread-only" class="rib-row" type="button">
+                  <span class="material-symbols-rounded sm c-purple">key</span>
+                  <span>Filtrar Códigos OTP</span>
+                </button>
+              </div>
+              <div class="rib-caption">Comunicar</div>
+            </div>
+
+            <div class="rib-divider"></div>
+
+            <div class="rib-section">
+              <div class="rib-stack">
+                <button id="rib-reply" class="rib-row" type="button">
+                  <span class="material-symbols-rounded sm c-purple">reply</span>
+                  <span>Responder</span>
+                </button>
+                <button id="rib-reply-all" class="rib-row" type="button">
+                  <span class="material-symbols-rounded sm c-purple">reply_all</span>
+                  <span>Responder a todos</span>
+                </button>
+                <button id="rib-forward" class="rib-row" type="button">
+                  <span class="material-symbols-rounded sm c-blue">forward</span>
+                  <span>Reencaminhar</span>
+                </button>
+              </div>
+              <div class="rib-caption">Responder</div>
+            </div>
+
+            <div class="rib-divider"></div>
+
+            <div class="rib-section">
+              <div class="rib-items">
+                <div class="dropdown-wrap">
+                  <button id="rib-move" class="rib-tall" type="button">
+                    <span class="material-symbols-rounded c-blue">drive_file_move</span>
+                    <span>Mover ▾</span>
+                  </button>
+                  <div id="move-menu" class="dropdown-menu hidden">
+                    <button type="button" data-move-folder="inbox"><span class="material-symbols-rounded sm">inbox</span>Caixa de Entrada</button>
+                    <button type="button" data-move-folder="archive"><span class="material-symbols-rounded sm">archive</span>Arquivo</button>
+                    <button type="button" data-move-folder="spam"><span class="material-symbols-rounded sm">report</span>Spam</button>
+                    <button type="button" data-move-folder="trash"><span class="material-symbols-rounded sm">delete</span>Lixo</button>
+                  </div>
+                </div>
+                <div class="rib-stack">
+                  <button id="rib-sweep" class="rib-row" type="button" title="Arquivar todos os emails lidos da pasta atual">
+                    <span class="material-symbols-rounded sm c-teal">cleaning_services</span>
+                    <span>Varrer lidos</span>
+                  </button>
+                  <button id="rib-rules" class="rib-row" type="button">
+                    <span class="material-symbols-rounded sm c-slate">folder_managed</span>
+                    <span>Regras</span>
+                  </button>
+                </div>
+              </div>
+              <div class="rib-caption">Mover</div>
+            </div>
+
+            <div class="rib-divider"></div>
+
+            <div class="rib-section">
+              <div class="rib-items">
+                <div class="dropdown-wrap">
+                  <button id="rib-quicksteps" class="rib-box-btn" type="button">
+                    <span class="material-symbols-rounded sm c-amber">bolt</span>
+                    <span>Passos rápidos</span>
+                    <span class="material-symbols-rounded xs">expand_more</span>
+                  </button>
+                  <div id="quicksteps-menu" class="dropdown-menu hidden">
+                    <button type="button" id="qs-sync"><span class="material-symbols-rounded sm c-blue">sync</span>Sincronizar Cloudflare</button>
+                    <button type="button" id="qs-sim-claude"><span class="material-symbols-rounded sm c-amber">bolt</span>Simular Email Claude</button>
+                    <button type="button" id="qs-mark-all"><span class="material-symbols-rounded sm c-green">done_all</span>Marcar tudo como lido</button>
+                    <button type="button" id="qs-sweep"><span class="material-symbols-rounded sm c-teal">cleaning_services</span>Arquivar lidos</button>
+                  </div>
+                </div>
+              </div>
+              <div class="rib-caption">Passos rápidos</div>
+            </div>
+
+            <div class="rib-divider"></div>
+
+            <div class="rib-section">
+              <div class="rib-items">
+                <button id="rib-toggle-read" class="rib-tall" type="button">
+                  <span class="material-symbols-rounded c-slate">mark_email_read</span>
+                  <span>Lida / Não lida</span>
+                </button>
+                <div class="rib-stack">
+                  <div class="dropdown-wrap">
+                    <button id="rib-label" class="rib-row" type="button">
+                      <span class="material-symbols-rounded sm c-slate">label</span>
+                      <span>Categorizar ▾</span>
+                    </button>
+                    <div id="label-menu" class="dropdown-menu hidden"></div>
+                  </div>
+                  <button id="rib-star" class="rib-row" type="button">
+                    <span class="material-symbols-rounded sm c-red">flag</span>
+                    <span>Sinalizar / Estrela</span>
+                  </button>
+                  <button id="rib-pin" class="rib-row" type="button">
+                    <span class="material-symbols-rounded sm c-blue">push_pin</span>
+                    <span>Afixar</span>
+                  </button>
+                </div>
+                <div class="dropdown-wrap">
+                  <button id="rib-snooze" class="rib-tall" type="button">
+                    <span class="material-symbols-rounded c-slate">schedule</span>
+                    <span>Suspender ▾</span>
+                  </button>
+                  <div id="snooze-menu" class="dropdown-menu hidden">
+                    <button type="button" data-snooze-hours="2"><span class="material-symbols-rounded sm">schedule</span>Daqui a 2 horas</button>
+                    <button type="button" data-snooze-hours="18"><span class="material-symbols-rounded sm">wb_sunny</span>Amanhã de manhã</button>
+                    <button type="button" data-snooze-hours="168"><span class="material-symbols-rounded sm">date_range</span>Próxima semana</button>
+                  </div>
+                </div>
+              </div>
+              <div class="rib-caption">Etiquetas</div>
+            </div>
+
+            <div class="rib-divider"></div>
+
+            <div class="rib-section">
+              <div class="rib-items">
+                <button id="rib-print" class="rib-tall" type="button">
+                  <span class="material-symbols-rounded c-slate">print</span>
+                  <span>Imprimir</span>
+                </button>
+                <button id="rib-refresh" class="rib-tall" type="button">
+                  <span class="material-symbols-rounded c-blue">refresh</span>
+                  <span>Atualizar</span>
+                </button>
+              </div>
+              <div class="rib-caption">Ações</div>
+            </div>
+          </div>
+
+          <!-- RIBBON TAB: VER -->
+          <div id="ribbon-ver" class="outlook-ribbon hidden">
+            <div class="rib-section">
+              <div class="rib-items">
+                <button id="ver-density" class="rib-tall" type="button">
+                  <span class="material-symbols-rounded c-blue">view_compact</span>
+                  <span>Densidade</span>
+                </button>
+                <button id="ver-sort" class="rib-tall" type="button">
+                  <span class="material-symbols-rounded c-slate">swap_vert</span>
+                  <span>Ordenar</span>
+                </button>
+                <button id="ver-mark-all" class="rib-tall" type="button">
+                  <span class="material-symbols-rounded c-green">done_all</span>
+                  <span>Tudo lido</span>
+                </button>
+              </div>
+              <div class="rib-caption">Vista da Lista</div>
+            </div>
+          </div>
+
+          <!-- RIBBON TAB: FERRAMENTAS -->
+          <div id="ribbon-ferramentas" class="outlook-ribbon hidden">
+            <div class="rib-section">
+              <div class="rib-items">
+                <button id="tool-aliases" class="rib-tall" type="button">
+                  <span class="material-symbols-rounded c-blue">alternate_email</span>
+                  <span>Aliases</span>
+                </button>
+                <button id="tool-contacts" class="rib-tall" type="button">
+                  <span class="material-symbols-rounded c-green">group</span>
+                  <span>Contactos</span>
+                </button>
+                <button id="tool-sim" class="rib-tall" type="button">
+                  <span class="material-symbols-rounded c-amber">bolt</span>
+                  <span>Simular OTP</span>
+                </button>
+              </div>
+              <div class="rib-caption">Produtividade</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3-COLUMN WORKSPACE -->
+        <div class="mail-columns">
+          <!-- GMAIL + OUTLOOK SIDEBAR -->
+          <aside id="folder-sidebar" class="folder-sidebar">
+            <button id="btn-compose" class="gmail-compose-btn">
+              <span class="material-symbols-rounded">edit</span>
+              <span>Compor</span>
+            </button>
+
+            <div class="sidebar-block">
+              <div class="block-title">Favoritos</div>
+              <button class="folder-item active" data-folder="inbox">
+                <span class="f-label"><span class="material-symbols-rounded sm">inbox</span>Caixa de entrada</span>
+                <span class="f-badge" id="cnt-unread-inbox">0</span>
+              </button>
+              <button class="folder-item" data-folder="sent">
+                <span class="f-label"><span class="material-symbols-rounded sm">send</span>Enviado</span>
+                <span class="f-badge muted" id="cnt-sent">0</span>
+              </button>
+              <button class="folder-item" data-folder="drafts">
+                <span class="f-label"><span class="material-symbols-rounded sm">draft</span>Rascunhos</span>
+                <span class="f-badge muted" id="cnt-drafts">0</span>
+              </button>
+            </div>
+
+            <div class="sidebar-block">
+              <div class="block-title" id="sidebar-account-email">Pastas</div>
+              <button class="folder-item" data-folder="starred">
+                <span class="f-label"><span class="material-symbols-rounded sm">star</span>Com estrela</span>
+                <span class="f-badge muted" id="cnt-starred">0</span>
+              </button>
+              <button class="folder-item" data-folder="snoozed">
+                <span class="f-label"><span class="material-symbols-rounded sm">schedule</span>Suspenso</span>
+                <span class="f-badge muted" id="cnt-snoozed">0</span>
+              </button>
+              <button class="folder-item" data-folder="important">
+                <span class="f-label"><span class="material-symbols-rounded sm">label_important</span>Importante</span>
+                <span class="f-badge muted" id="cnt-important">0</span>
+              </button>
+              <button class="folder-item" data-folder="archive">
+                <span class="f-label"><span class="material-symbols-rounded sm">archive</span>Arquivo</span>
+                <span class="f-badge muted" id="cnt-archive">0</span>
+              </button>
+              <button class="folder-item" data-folder="all">
+                <span class="f-label"><span class="material-symbols-rounded sm">all_inbox</span>Todo o correio</span>
+                <span class="f-badge muted" id="cnt-all">0</span>
+              </button>
+              <button class="folder-item" data-folder="spam">
+                <span class="f-label"><span class="material-symbols-rounded sm">report</span>Spam</span>
+                <span class="f-badge muted" id="cnt-spam">0</span>
+              </button>
+              <button class="folder-item" data-folder="trash">
+                <span class="f-label"><span class="material-symbols-rounded sm">delete</span>Lixo</span>
+                <span class="f-badge muted" id="cnt-trash">0</span>
+              </button>
+            </div>
+
+            <div class="sidebar-block">
+              <div class="block-header-row">
+                <span class="block-title">Marcadores</span>
+                <button id="btn-new-label" class="icon-mini-btn" title="Criar novo marcador">
+                  <span class="material-symbols-rounded sm">add</span>
+                </button>
+              </div>
+              <div id="labels-sidebar-list" class="labels-sidebar-list"></div>
+            </div>
+          </aside>
+
+          <!-- MIDDLE MESSAGE LIST CARD -->
+          <section class="list-pane">
+            <div id="category-tabs" class="category-tabs">
+              <button class="cat-tab active" data-category="">
+                <span class="material-symbols-rounded sm">inbox</span>
+                <span>Principal</span>
+                <span class="cat-pill" id="cat-cnt-primary"></span>
+              </button>
+              <button class="cat-tab" data-category="updates">
+                <span class="material-symbols-rounded sm">info</span>
+                <span>Atualizações</span>
+                <span class="cat-pill green" id="cat-cnt-updates"></span>
+              </button>
+              <button class="cat-tab" data-category="promotions">
+                <span class="material-symbols-rounded sm">sell</span>
+                <span>Promoções</span>
+                <span class="cat-pill blue" id="cat-cnt-promotions"></span>
+              </button>
+              <button class="cat-tab" data-category="social">
+                <span class="material-symbols-rounded sm">group</span>
+                <span>Social</span>
+                <span class="cat-pill orange" id="cat-cnt-social"></span>
+              </button>
+            </div>
+
+            <div class="list-toolbar">
+              <div class="list-toolbar-left">
+                <input id="select-all-checkbox" type="checkbox" title="Selecionar todos" />
+                <span id="list-folder-heading" class="list-heading">Caixa de entrada</span>
+              </div>
+              <div class="list-toolbar-right">
+                <select id="list-filter-select" class="compact-select" title="Filtrar">
+                  <option value="">Todos</option>
+                  <option value="unread">Não lidos</option>
+                  <option value="otp">Com código OTP</option>
+                  <option value="attachments">Com anexos</option>
+                </select>
+                <button id="btn-sort-toggle" class="icon-mini-btn" title="Alternar ordem">
+                  <span class="material-symbols-rounded sm">swap_vert</span>
+                </button>
+              </div>
+            </div>
+
+            <div id="email-list" class="email-list"></div>
+          </section>
+
+          <!-- RIGHT READING CARD -->
+          <section class="reading-pane">
+            <div id="reading-empty" class="reading-empty">
+              <div class="empty-illustration">
+                <span class="material-symbols-rounded">mark_email_unread</span>
+              </div>
+              <h3>Selecione um item para ler</h3>
+              <p>Nada está selecionado</p>
+            </div>
+            <div id="reading-content" class="reading-content hidden"></div>
+          </section>
+        </div>
+      </div>
+
+      <!-- SECONDARY VIEWS -->
+      <section id="view-secondary" class="secondary-view hidden"></section>
+    </div>
+  </div>
+
+  <!-- FLOATING COMPOSE WINDOW (GMAIL + OUTLOOK RICH EDITOR) -->
+  <div id="compose-dock" class="compose-dock"></div>
+  <div id="compose-window" class="compose-window hidden">
+    <div class="compose-header">
+      <span id="compose-win-title">Nova mensagem</span>
+      <div class="compose-win-controls">
+        <button id="btn-compose-save-draft" type="button" title="Guardar rascunho">
+          <span class="material-symbols-rounded sm">save</span>
+        </button>
+        <button id="btn-compose-minimize" type="button" title="Minimizar">
+          <span class="material-symbols-rounded sm">minimize</span>
+        </button>
+        <button id="btn-compose-expand" type="button" title="Expandir">
+          <span class="material-symbols-rounded sm">open_in_full</span>
+        </button>
+        <button id="btn-compose-close" type="button" title="Fechar">
+          <span class="material-symbols-rounded sm">close</span>
+        </button>
+      </div>
+    </div>
+
+    <form id="compose-form" class="compose-body">
+      <div class="compose-field">
+        <span class="field-lbl">De</span>
+        <span id="compose-from-display" class="from-static"></span>
+      </div>
+      <div class="compose-field">
+        <span class="field-lbl">Para</span>
+        <input id="compose-to" type="text" list="contacts-datalist" placeholder="destinatario@exemplo.com" required />
+        <button id="btn-toggle-cc" type="button" class="mini-link">Cc/Bcc</button>
+      </div>
+      <div id="compose-cc-wrap" class="hidden">
+        <div class="compose-field">
+          <span class="field-lbl">Cc</span>
+          <input id="compose-cc" type="text" list="contacts-datalist" placeholder="copia@exemplo.com" />
+        </div>
+        <div class="compose-field">
+          <span class="field-lbl">Bcc</span>
+          <input id="compose-bcc" type="text" list="contacts-datalist" placeholder="copia-oculta@exemplo.com" />
+        </div>
+      </div>
+      <div class="compose-field">
+        <span class="field-lbl">Assunto</span>
+        <input id="compose-subject" type="text" placeholder="Assunto da mensagem" required />
+      </div>
+
+      <div class="rich-toolbar">
+        <button type="button" data-cmd="bold" title="Negrito"><span class="material-symbols-rounded sm">format_bold</span></button>
+        <button type="button" data-cmd="italic" title="Itálico"><span class="material-symbols-rounded sm">format_italic</span></button>
+        <button type="button" data-cmd="underline" title="Sublinhado"><span class="material-symbols-rounded sm">format_underlined</span></button>
+        <button type="button" data-cmd="strikeThrough" title="Rasurado"><span class="material-symbols-rounded sm">format_strikethrough</span></button>
+        <span class="rt-sep"></span>
+        <button type="button" data-cmd="insertUnorderedList" title="Lista"><span class="material-symbols-rounded sm">format_list_bulleted</span></button>
+        <button type="button" data-cmd="insertOrderedList" title="Lista numerada"><span class="material-symbols-rounded sm">format_list_numbered</span></button>
+        <button type="button" id="btn-rt-link" title="Inserir hiperligação"><span class="material-symbols-rounded sm">link</span></button>
+        <span class="rt-sep"></span>
+        <label class="rt-attach-btn" title="Anexar ficheiro">
+          <span class="material-symbols-rounded sm">attach_file</span>
+          <span>Anexar</span>
+          <input id="compose-file-input" type="file" multiple class="hidden" />
+        </label>
+        <button type="button" id="btn-insert-signature" title="Inserir assinatura">
+          <span class="material-symbols-rounded sm">ink_pen</span>
+          <span>Assinatura</span>
+        </button>
+      </div>
+
+      <div id="compose-editor" class="compose-editor" contenteditable="true" data-placeholder="Escreve a tua mensagem aqui..."></div>
+
+      <div id="compose-attachments-list" class="compose-attachments-list hidden"></div>
+
+      <div class="compose-footer">
+        <div style="display:flex;gap:8px;align-items:center">
+          <button type="submit" class="btn btn-primary" style="border-radius:9999px;padding:8px 20px">
+            <span>Enviar</span>
+            <span class="material-symbols-rounded sm">send</span>
+          </button>
+          <span id="compose-draft-status" class="draft-status"></span>
+        </div>
+        <button id="btn-compose-discard" type="button" class="icon-btn" title="Descartar rascunho">
+          <span class="material-symbols-rounded sm">delete</span>
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <datalist id="contacts-datalist"></datalist>
+
+  <!-- MODAL FOR NEW LABEL -->
+  <div id="label-modal" class="modal hidden">
+    <div class="modal-card small">
+      <div class="modal-header">
+        <h3>Criar Novo Marcador</h3>
+        <button id="btn-close-label-modal" class="icon-btn" type="button">
+          <span class="material-symbols-rounded sm">close</span>
+        </button>
+      </div>
+      <form id="label-form" class="modal-body">
+        <label>
+          <span>Nome do Marcador</span>
+          <input id="label-name-input" type="text" placeholder="Ex: Bancos, IA, Faturas" required />
+        </label>
+        <label>
+          <span>Cor</span>
+          <input id="label-color-input" type="color" value="#1a73e8" style="height:40px;padding:3px" />
+        </label>
+        <div class="modal-footer">
+          <button type="submit" class="btn btn-primary">Guardar Marcador</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+  <script src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+{
+  "name": "novamail-server",
+  "version": "1.0.0",
+  "description": "Self-hosted, 100% free email service & webmail (SMTP inbound/outbound, Cloudflare Email Worker webhook, OTP extraction, Gmail-style UI)",
+  "type": "module",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node --no-warnings src/server.js",
+    "dev": "node --no-warnings --watch src/server.js",
+    "test": "node --no-warnings --test tests/*.test.js",
+    "test:smtp": "node --no-warnings scripts/send-test-email.js"
+  },
+  "dependencies": {
+    "express": "^5.1.0",
+    "mailparser": "^3.7.2",
+    "nodemailer": "^6.10.0",
+    "smtp-server": "^3.13.7"
+  }
+}

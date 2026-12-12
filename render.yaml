@@ -1,0 +1,33 @@
+services:
+  - type: web
+    name: novamail-studio
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DB_DRIVER
+        value: d1
+      - key: DISABLE_SMTP_SERVER
+        value: "true"
+      - key: DEFAULT_DOMAIN
+        value: naile.dpdns.org
+      - key: FIREBASE_PROJECT_ID
+        value: account-services-3e9da
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: WEBHOOK_SECRET
+        sync: false
+      - key: ACCOUNT_SERVICES_DB_URL
+        sync: false
+      - key: ACCOUNT_SERVICES_DB_SECRET
+        sync: false
+      - key: CF_PULL_URL
+        value: https://novamail-worker.nai-account-services.workers.dev
+      - key: ADMIN_EMAIL
+        value: admin@naile.dpdns.org
+      - key: ADMIN_PASSWORD
+        sync: false
